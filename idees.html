@@ -43,7 +43,7 @@ textarea{min-height:110px;resize:vertical}
 <script>
 /* Colle ici l'URL du webhook Discord du salon où tu veux recevoir les idées
    (Paramètres du salon > Intégrations > Webhooks > Copier l'URL). */
-const WEBHOOK="";
+const WEBHOOK="https://discord.com/api/webhooks/1564230787543601272/1kdpGj7CW13z0IlgRxayCkoLvIqrQ9b7d1yqO24egDr4dnJ7sqE5mepx_r19p8srmU9C";
 const $=id=>document.getElementById(id);let cat="Tablette";
 $('cat').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;[...$('cat').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('gw').hidden=cat==="Tablette"};
 try{$('pseudo').value=localStorage.getItem('idee_pseudo')||''}catch(e){}
