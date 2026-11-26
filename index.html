@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boîte à idées – Un Monde À Part RP</title>
+<style>
+:root{--bg:#f3f4f8;--panel:#fff;--fg:#14161f;--mut:#667;--line:#dfe2ec;--acc:#3b6df0;--acc-fg:#fff;--ok:#1f9d55;--bad:#d23b3b}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1118;--panel:#171b26;--fg:#eceef6;--mut:#98a0b8;--line:#2a3042;--acc:#6f95ff;--acc-fg:#0b0f1a;--ok:#4cc884;--bad:#ef6d6d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 16px 56px}
+main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.15;margin:0;letter-spacing:-.02em}
+.sub{color:var(--mut);margin:6px 0 0}
+form{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:5px}
+input,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:110px;resize:vertical}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{font:inherit;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:7px 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
+.go{font:inherit;font-weight:700;border:0;background:var(--acc);color:var(--acc-fg);border-radius:12px;padding:12px 18px;cursor:pointer;align-self:flex-start}
+.go:disabled{opacity:.5;cursor:default}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+#msg{margin:0;font-size:14px;min-height:1.4em}.ok{color:var(--ok)}.ko{color:var(--bad)}
+[hidden]{display:none!important}
+</style></head><body>
+<main>
+<header><h1>Boîte à idées</h1>
+<p class="sub">Une idée pour la tablette ou pour un futur plugin (Nova Life ou un autre jeu) ? Écris-la ici, elle arrive directement à Ellios.</p></header>
+<form id="f">
+ <div class="seg" id="cat" role="group" aria-label="Catégorie">
+  <button type="button" data-c="Tablette" aria-pressed="true">Tablette</button>
+  <button type="button" data-c="Plugin" aria-pressed="false">Plugin</button>
+ </div>
+ <label for="pseudo">Ton pseudo<input id="pseudo" maxlength="30" placeholder="Ex. Alex" autocomplete="nickname"></label>
+ <label for="game" id="gw" hidden>Pour quel jeu ?<input id="game" maxlength="30" placeholder="Nova Life, FiveM, Minecraft, Roblox, Discord…"></label>
+ <label for="title">Titre de l’idée<input id="title" maxlength="80" placeholder="Ex. App météo dans la tablette" required></label>
+ <label for="text">Explique-la en quelques phrases<textarea id="text" maxlength="900" placeholder="À quoi ça sert, comment ça marcherait en jeu…"></textarea></label>
+ <input class="hp" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+ <button class="go" id="go" type="submit">Envoyer l’idée</button>
+ <p id="msg" role="status"></p>
+</form>
+</main>
+<script>
+/* Colle ici l'URL du webhook Discord du salon où tu veux recevoir les idées
+   (Paramètres du salon > Intégrations > Webhooks > Copier l'URL). */
+const WEBHOOK="";
+/* Sur GitHub public, Discord supprime automatiquement les webhooks écrits en clair.
+   Mets plutôt ici l'URL encodée en base64 (voir LISEZ-MOI) et laisse WEBHOOK vide. */
+const WEBHOOK_B64="";
+let HOOK=WEBHOOK;try{if(!HOOK&&WEBHOOK_B64)HOOK=atob(WEBHOOK_B64.trim())}catch(e){}
+const $=id=>document.getElementById(id);let cat="Tablette";
+$('cat').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;[...$('cat').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('gw').hidden=cat==="Tablette"};
+try{$('pseudo').value=localStorage.getItem('idee_pseudo')||''}catch(e){}
+const say=(t,c)=>{$('msg').textContent=t;$('msg').className=c||''};
+$('f').onsubmit=async e=>{
+ e.preventDefault();
+ if($('site').value)return;
+ const title=$('title').value.trim();
+ if(title.length<3)return say('Le titre doit faire au moins 3 caractères.','ko');
+ if(!HOOK)return say('La boîte à idées n’est pas encore configurée.','ko');
+ let last=0;try{last=+localStorage.getItem('idee_last')||0}catch(e){}
+ const wait=60000-(Date.now()-last);
+ if(wait>0)return say('Patiente '+Math.ceil(wait/1000)+' s avant d’envoyer une autre idée.','ko');
+ const pseudo=$('pseudo').value.trim()||'Anonyme',text=$('text').value.trim();
+ const fields=[{name:'Catégorie',value:cat,inline:true},{name:'Pseudo',value:pseudo.slice(0,60),inline:true}];
+ if(cat!=="Tablette"&&$('game').value.trim())fields.push({name:'Jeu',value:$('game').value.trim().slice(0,60),inline:true});
+ $('go').disabled=true;say('Envoi…');
+ try{
+  const r=await fetch(HOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'Boîte à idées',allowed_mentions:{parse:[]},embeds:[{title:title.slice(0,250),description:text.slice(0,1800)||'(pas de description)',color:0x3b6df0,fields,timestamp:new Date().toISOString()}]})});
+  if(!r.ok)throw r.status;
+  try{localStorage.setItem('idee_pseudo',$('pseudo').value.trim());localStorage.setItem('idee_last',Date.now())}catch(e){}
+  $('title').value='';$('text').value='';$('game').value='';say('Idée envoyée, merci !','ok');
+ }catch(err){say(err===404?'Le webhook Discord n’existe plus. Ellios doit en créer un nouveau.':'Envoi impossible. Réessaie dans un instant.','ko')}
+ $('go').disabled=false;
+};
+</script></body></html>
